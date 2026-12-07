@@ -39,6 +39,8 @@ function launch() {
   wakeAudio();
   game = newGame(game.mode === 'end' ? game.sector.seed + 1 : game.sector.seed);
   game.mode = 'play';
+  const first = game.navTarget?.name ?? 'the nearest star';
+  game.banner = { title: 'Charter begins', text: `Course set for ${first}.  Space scans  ·  hold E to survey  ·  M opens the chart`, color: '#9fe8ff', life: 4 };
 }
 
 function pickCourse(sx, sy) {

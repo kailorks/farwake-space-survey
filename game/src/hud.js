@@ -207,8 +207,10 @@ function drawBanner(g, game) {
   g.save();
   g.globalAlpha = Math.max(0, a);
   g.textAlign = 'center';
+  g.font = `600 15px ${FONT}`;
+  const textWidth = g.measureText(b.text).width;
   g.font = `800 30px ${FONT}`;
-  const tw = Math.max(g.measureText(b.title).width, 340);
+  const tw = Math.max(g.measureText(b.title).width, textWidth, 340);
   const grad = g.createLinearGradient(W / 2 - tw / 2 - 40, 0, W / 2 + tw / 2 + 40, 0);
   grad.addColorStop(0, 'rgba(6,10,24,0)'); grad.addColorStop(0.2, 'rgba(6,10,24,0.85)'); grad.addColorStop(0.8, 'rgba(6,10,24,0.85)'); grad.addColorStop(1, 'rgba(6,10,24,0)');
   g.fillStyle = grad; g.fillRect(W / 2 - tw / 2 - 60, 104, tw + 120, 78);
