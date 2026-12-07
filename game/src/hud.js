@@ -157,6 +157,7 @@ function drawPrompt(g, game) {
     lines.push([`Hold E to survey ${target.name}  (${kindInfo(target).label}, ${surveyValue(target)} data${kindInfo(target).fuel ? `, +${kindInfo(target).fuel} fuel` : ''}${frontier > 4 ? `, frontier +${frontier}%` : ''})`, '#78ffbe']);
   }
   if (ship.inBelt) lines.push([speedOf(ship) > 110 ? 'ASTEROID BELT — too fast, the hull is grinding. Slow below 110' : 'Asteroid belt — holding a safe speed', speedOf(ship) > 110 ? '#ff8a6a' : '#c8b9a6']);
+  if (ship.atEdge) lines.push(['Edge of the Lantern Reach — the current turns you back', '#ffe9a8']);
   if (ship.heat > 0.1) lines.push(['HULL HEATING — pull away from the star', '#ff6a4a']);
   if (game.scanReport && game.scanReport.life > 0) lines.push([game.scanReport.text, '#7cf0ff']);
   else if (game.scan.cooldown > 0 && !game.scan.active) lines.push([`Scanner recharging ${game.scan.cooldown.toFixed(1)}s`, 'rgba(200,215,255,0.5)']);

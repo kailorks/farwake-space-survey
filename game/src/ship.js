@@ -1,6 +1,6 @@
 // The survey skiff Wren: thrust, drift, gravity wells, star heat and collisions. Fuel is spent only on thrust.
 
-import { BELT_SAFE_SPEED } from './sector.js';
+import { BELT_SAFE_SPEED, SECTOR_RADIUS } from './sector.js';
 
 export const SHIP = {
   turnRate: 3.3,        // radians per second
@@ -77,6 +77,14 @@ export function stepShip(ship, sector, controls, dt) {
   }
   const g = gravityAt(sector, ship.x, ship.y);
   ship.vx += g.ax * dt; ship.vy += g.ay * dt;
+  // Past the edge of the Reach a slow current turns the Wren back toward the stars.
+  const out = Math.hypot(ship.x, ship.y) - (SECTOR_RADIUS + 500);
+  ship.atEdge = out > 0;
+  if (ship.atEdge) {
+    const d = Math.hypot(ship.x, ship.y);
+    const push = Math.min(260, 40 + out * 0.25);
+    ship.vx -= (ship.x / d) * push * dt; ship.vy -= (ship.y / d) * push * dt;
+  }
   // Inside a world's sphere of influence its thin upper air bleeds off speed, so a careful pilot can park and survey.
   const keep = Math.max(0, 1 - (hillWorld(sector, ship.x, ship.y) ? 0.9 : SHIP.drag) * dt);
   ship.vx *= keep; ship.vy *= keep;
