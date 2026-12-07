@@ -127,6 +127,9 @@ export function drawSpace(g, game, cam) {
   drawParticles(g, game.particles, cam);
   const sp = toScreen(cam, ship.x, ship.y);
   drawShip(g, ship, sp.x, sp.y, t);
+  const vignette = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95);
+  vignette.addColorStop(0, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(0,0,6,0.45)');
+  g.fillStyle = vignette; g.fillRect(0, 0, W, H);
   if (ship.heat > 0.05) {
     g.fillStyle = `rgba(255,90,40,${Math.min(0.35, ship.heat * 0.4)})`;
     g.fillRect(0, 0, W, H);
@@ -231,6 +234,19 @@ function drawSurveyRing(g, game, cam) {
   g.strokeStyle = 'rgba(120,255,190,0.25)'; g.lineWidth = 1; g.setLineDash([3, 6]);
   g.beginPath(); g.arc(p.x, p.y, r, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
   if (game.survey.progress > 0) {
+    // The survey beam: a fan of light from the Wren sweeping the world's face.
+    const s = toScreen(cam, game.ship.x, game.ship.y);
+    const a = Math.atan2(p.y - s.y, p.x - s.x);
+    const spread = target.r * cam.z * 0.9;
+    const sweep = Math.sin(game.t * 5) * spread * 0.4;
+    const ex = p.x - Math.sin(a) * sweep, ey = p.y + Math.cos(a) * sweep;
+    const beam = g.createLinearGradient(s.x, s.y, ex, ey);
+    beam.addColorStop(0, 'rgba(120,255,190,0.55)'); beam.addColorStop(1, 'rgba(120,255,190,0.08)');
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = beam;
+    g.beginPath(); g.moveTo(s.x, s.y);
+    g.lineTo(ex - Math.sin(a) * spread, ey + Math.cos(a) * spread);
+    g.lineTo(ex + Math.sin(a) * spread, ey - Math.cos(a) * spread);
+    g.closePath(); g.fill(); g.restore();
     g.strokeStyle = '#78ffbe'; g.lineWidth = 5; g.lineCap = 'round';
     g.beginPath(); g.arc(p.x, p.y, target.r * cam.z + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.survey.progress); g.stroke();
     g.lineCap = 'butt';

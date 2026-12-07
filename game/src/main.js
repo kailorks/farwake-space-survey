@@ -64,8 +64,8 @@ function updatePlay(dt) {
   game.t += dt;
   placeWorlds(game.sector, game.t);
   for (const ev of stepShip(ship, game.sector, controls, dt)) {
-    if (ev === 'impact') { sfx.impact(); burst(game, ship.x, ship.y, '255,140,90', 24, 160); }
-    if (ev === 'grind') { sfx.impact(); burst(game, ship.x, ship.y, '200,180,150', 6, 90); }
+    if (ev === 'impact') { sfx.impact(); burst(game, ship.x, ship.y, '255,140,90', 24, 160); game.shake = 0.5; }
+    if (ev === 'grind') { sfx.impact(); burst(game, ship.x, ship.y, '200,180,150', 6, 90); game.shake = Math.max(game.shake ?? 0, 0.25); }
     if (ev === 'dry') { sfx.warn(); addLog(game, 'Tanks dry', 'The Wren is drifting. A tow from Kettle Dock will cost days.', '#ff8a6a'); }
   }
   setEngine(ship.thrusting || ship.braking ? 1 : 0, ship.boosting);
@@ -138,6 +138,12 @@ function followCamera(dt) {
   const tx = ship.x + ship.vx * 0.35, ty = ship.y + ship.vy * 0.35;
   const k = 1 - Math.exp(-dt * 4);
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+  // A hit shakes the view for a moment.
+  if (game.shake > 0) {
+    game.shake = Math.max(0, game.shake - dt);
+    cam.x += (Math.random() - 0.5) * game.shake * 40 / cam.z;
+    cam.y += (Math.random() - 0.5) * game.shake * 40 / cam.z;
+  }
 }
 
 let lastTime = performance.now();
