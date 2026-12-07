@@ -3,7 +3,7 @@ import { W, H, toScreen } from './space-view.js';
 import { SHIP, speedOf } from './ship.js';
 import { missionDay, MISSION_DAYS, routeEstimate } from './clock.js';
 import { SECTOR_RADIUS, kindInfo } from './sector.js';
-import { SURVEY_MAX_SPEED } from './survey.js';
+import { SURVEY_MAX_SPEED, surveyValue } from './survey.js';
 
 const FONT = '"Segoe UI", system-ui, sans-serif';
 
@@ -152,7 +152,11 @@ function drawPrompt(g, game) {
   if (game.docked) lines.push(['Docked at Kettle Dock — refuelling and patching the hull', '#9fe8ff']);
   else if (ship.fuel <= 0) lines.push(['Out of fuel — press Q to call a tow home (costs 10 days)', '#ff8a6a']);
   else if (target && speedOf(ship) > SURVEY_MAX_SPEED) lines.push([`Too fast to survey ${target.name} — brake with S`, '#ffcf6e']);
-  else if (target) lines.push([`Hold E to survey ${target.name}  (${kindInfo(target).label})`, '#78ffbe']);
+  else if (target) {
+    const frontier = Math.round((surveyValue(target) / kindInfo(target).data - 1) * 100);
+    lines.push([`Hold E to survey ${target.name}  (${kindInfo(target).label}, ${surveyValue(target)} data${kindInfo(target).fuel ? `, +${kindInfo(target).fuel} fuel` : ''}${frontier > 4 ? `, frontier +${frontier}%` : ''})`, '#78ffbe']);
+  }
+  if (ship.inBelt) lines.push([speedOf(ship) > 110 ? 'ASTEROID BELT — too fast, the hull is grinding. Slow below 110' : 'Asteroid belt — holding a safe speed', speedOf(ship) > 110 ? '#ff8a6a' : '#c8b9a6']);
   if (ship.heat > 0.1) lines.push(['HULL HEATING — pull away from the star', '#ff6a4a']);
   if (game.scanReport && game.scanReport.life > 0) lines.push([game.scanReport.text, '#7cf0ff']);
   else if (game.scan.cooldown > 0 && !game.scan.active) lines.push([`Scanner recharging ${game.scan.cooldown.toFixed(1)}s`, 'rgba(200,215,255,0.5)']);

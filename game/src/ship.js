@@ -1,5 +1,7 @@
 // The survey skiff Wren: thrust, drift, gravity wells, star heat and collisions. Fuel is spent only on thrust.
 
+import { BELT_SAFE_SPEED } from './sector.js';
+
 export const SHIP = {
   turnRate: 3.3,        // radians per second
   thrust: 230,          // units per second squared
@@ -79,6 +81,18 @@ export function stepShip(ship, sector, controls, dt) {
   const keep = Math.max(0, 1 - (hillWorld(sector, ship.x, ship.y) ? 0.9 : SHIP.drag) * dt);
   ship.vx *= keep; ship.vy *= keep;
   ship.x += ship.vx * dt; ship.y += ship.vy * dt;
+
+  // Asteroid belts grind a hull that crosses them fast.
+  ship.inBelt = false;
+  for (const s of sector.systems) {
+    if (!s.belt) continue;
+    const d = Math.hypot(s.x - ship.x, s.y - ship.y);
+    if (Math.abs(d - s.belt.r) < s.belt.w / 2) {
+      ship.inBelt = true;
+      const over = Math.hypot(ship.vx, ship.vy) - BELT_SAFE_SPEED;
+      if (over > 0) { ship.hull -= over * 0.06 * dt; if (Math.random() < dt * 4) events.push('grind'); }
+    }
+  }
 
   // Star heat and impacts.
   ship.heat = 0;

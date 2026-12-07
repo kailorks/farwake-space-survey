@@ -36,7 +36,7 @@ let titleTime = 0;
 
 function launch() {
   wakeAudio();
-  game = newGame(game.sector.seed);
+  game = newGame(game.mode === 'end' ? game.sector.seed + 1 : game.sector.seed);
   game.mode = 'play';
 }
 
@@ -64,6 +64,7 @@ function updatePlay(dt) {
   placeWorlds(game.sector, game.t);
   for (const ev of stepShip(ship, game.sector, controls, dt)) {
     if (ev === 'impact') { sfx.impact(); burst(game, ship.x, ship.y, '255,140,90', 24, 160); }
+    if (ev === 'grind') { sfx.impact(); burst(game, ship.x, ship.y, '200,180,150', 6, 90); }
     if (ev === 'dry') { sfx.warn(); addLog(game, 'Tanks dry', 'The Wren is drifting. A tow from Kettle Dock will cost days.', '#ff8a6a'); }
   }
   setEngine(ship.thrusting || ship.braking ? 1 : 0, ship.boosting);

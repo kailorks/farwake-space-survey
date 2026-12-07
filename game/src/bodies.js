@@ -86,11 +86,16 @@ export function drawStar(g, s, sx, sy, z, t) {
   const glow = g.createRadialGradient(sx, sy, r * 0.5, sx, sy, r * 6);
   glow.addColorStop(0, s.glow + 'cc'); glow.addColorStop(0.25, s.glow + '44'); glow.addColorStop(1, s.glow + '00');
   g.fillStyle = glow; g.beginPath(); g.arc(sx, sy, r * 6, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = s.glow + '55'; g.lineWidth = Math.max(1, r * 0.05);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 + t * 0.05;
-    const len = r * (1.5 + 0.5 * Math.sin(t * 1.3 + i * 2.1));
-    g.beginPath(); g.moveTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); g.lineTo(sx + Math.cos(a) * (r + len), sy + Math.sin(a) * (r + len)); g.stroke();
+  g.lineWidth = Math.max(1, r * 0.035);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + t * 0.05;
+    const len = r * (1.1 + 0.6 * Math.sin(t * 1.3 + i * 2.1) + (i % 2 ? 0 : 0.6));
+    const x0 = sx + Math.cos(a) * r * 0.9, y0 = sy + Math.sin(a) * r * 0.9;
+    const x1 = sx + Math.cos(a) * (r + len), y1 = sy + Math.sin(a) * (r + len);
+    const ray = g.createLinearGradient(x0, y0, x1, y1);
+    ray.addColorStop(0, s.glow + 'aa'); ray.addColorStop(1, s.glow + '00');
+    g.strokeStyle = ray;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
   }
   g.restore();
   const core = g.createRadialGradient(sx - r * 0.2, sy - r * 0.2, r * 0.1, sx, sy, r);
@@ -98,8 +103,31 @@ export function drawStar(g, s, sx, sy, z, t) {
   g.fillStyle = core; g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2); g.fill();
 }
 
+function moonsOf(w) {
+  if (w.moons) return w.moons;
+  const rng = makeRng(w.seed ^ 0x2545f491);
+  const count = w.kind === 'gas' ? rng.int(1, 3) : rng.chance(0.3) ? 1 : 0;
+  w.moons = Array.from({ length: count }, (_, i) => ({ d: w.r * (1.9 + i * 0.7 + rng.next() * 0.3), a: rng.next() * Math.PI * 2, s: rng.range(4, 7), speed: rng.range(0.2, 0.5), color: rng.pick(['#c9c2b8', '#9fb3c8', '#d8c3a0']) }));
+  return w.moons;
+}
+
+function drawMoons(g, w, sx, sy, z, front) {
+  const t = performance.now() / 1000;
+  for (const m of moonsOf(w)) {
+    const a = m.a + t * m.speed;
+    const inFront = Math.sin(a) > 0;
+    if (inFront !== front) continue;
+    const x = sx + Math.cos(a) * m.d * z, y = sy + Math.sin(a) * m.d * z * 0.35;
+    const r = m.s * z;
+    const grad = g.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.1, x, y, r);
+    grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, m.color); grad.addColorStop(1, '#1a1c26');
+    g.fillStyle = grad; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+}
+
 export function drawWorld(g, w, sx, sy, z) {
   const r = w.r * z;
+  drawMoons(g, w, sx, sy, z, false);
   const star = w.system;
   const la = Math.atan2(star.y - w.y, star.x - w.x);
   if (w.ringed) drawRing(g, w, sx, sy, r, true);
@@ -114,6 +142,7 @@ export function drawWorld(g, w, sx, sy, z) {
   shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(0.55, 'rgba(2,4,12,0.25)'); shade.addColorStop(1, 'rgba(2,4,12,0.9)');
   g.fillStyle = shade; g.beginPath(); g.arc(sx, sy, r + 0.5, 0, Math.PI * 2); g.fill();
   if (w.ringed) drawRing(g, w, sx, sy, r, false);
+  drawMoons(g, w, sx, sy, z, true);
 }
 
 function drawRing(g, w, sx, sy, r, back) {

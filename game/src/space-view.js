@@ -67,6 +67,23 @@ export function drawBackdrop(g, cam, seed) {
 
 const onScreen = (p, margin) => p.x > -margin && p.x < W + margin && p.y > -margin && p.y < H + margin;
 
+const ROCK_SHADES = ['#8d8172', '#6d6357', '#a89a86'];
+
+function drawBelt(g, sys, p, z, t) {
+  const belt = sys.belt;
+  g.strokeStyle = 'rgba(200,180,150,0.06)'; g.lineWidth = belt.w * z;
+  g.beginPath(); g.arc(p.x, p.y, belt.r * z, 0, Math.PI * 2); g.stroke();
+  for (const rock of belt.rocks) {
+    const a = rock.a + t * 0.004;
+    const rr = (belt.r + rock.off) * z;
+    const x = p.x + Math.cos(a) * rr, y = p.y + Math.sin(a) * rr;
+    if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
+    const s = Math.max(1, rock.size * z);
+    g.fillStyle = ROCK_SHADES[rock.shade];
+    g.beginPath(); g.moveTo(x + s, y); g.lineTo(x + s * 0.3, y + s * 0.9); g.lineTo(x - s * 0.8, y + s * 0.5); g.lineTo(x - s * 0.7, y - s * 0.6); g.lineTo(x + s * 0.2, y - s); g.closePath(); g.fill();
+  }
+}
+
 export function drawSpace(g, game, cam) {
   const { sector, ship, t } = game;
   drawBackdrop(g, cam, sector.seed);
@@ -85,6 +102,7 @@ export function drawSpace(g, game, cam) {
       g.strokeStyle = w.surveyed ? 'rgba(120,255,190,0.22)' : 'rgba(160,190,255,0.13)';
       g.beginPath(); g.arc(p.x, p.y, w.orbit * cam.z, 0, Math.PI * 2); g.stroke();
     }
+    if (sys.belt) drawBelt(g, sys, p, cam.z, t);
     drawStar(g, sys, p.x, p.y, cam.z, t);
     for (const w of sys.worlds) {
       const wp = toScreen(cam, w.x, w.y);
@@ -134,8 +152,8 @@ function drawCoast(g, game, cam) {
   path.forEach((p, i) => {
     if (i % 2) return;
     const s = toScreen(cam, p.x, p.y);
-    g.globalAlpha = 1 - i / path.length;
-    g.beginPath(); g.arc(s.x, s.y, 2.2, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 0.35 + 0.65 * (1 - i / path.length);
+    g.beginPath(); g.arc(s.x, s.y, 3, 0, Math.PI * 2); g.fill();
   });
   g.globalAlpha = 1;
   const s = toScreen(cam, ship.x, ship.y);
@@ -219,6 +237,12 @@ function drawSurveyRing(g, game, cam) {
   }
 }
 
+function outlined(g, text, x, y) {
+  g.strokeStyle = 'rgba(2,4,12,0.85)'; g.lineWidth = 4; g.lineJoin = 'round';
+  g.strokeText(text, x, y);
+  g.fillText(text, x, y);
+}
+
 function drawLabels(g, game, cam) {
   const { sector } = game;
   g.textAlign = 'center';
@@ -228,9 +252,9 @@ function drawLabels(g, game, cam) {
     const p = toScreen(cam, sys.x, sys.y);
     if (!onScreen(p, 0)) continue;
     g.font = '600 15px "Segoe UI", system-ui, sans-serif'; g.fillStyle = sys.glow;
-    g.fillText(sys.name.toUpperCase(), p.x, p.y - sys.r * cam.z - 18);
+    outlined(g, sys.name.toUpperCase(), p.x, p.y - sys.r * cam.z - 18);
     g.font = '12px "Segoe UI", system-ui, sans-serif'; g.fillStyle = 'rgba(220,230,255,0.6)';
-    g.fillText(sys.cls, p.x, p.y - sys.r * cam.z - 4);
+    outlined(g, sys.cls, p.x, p.y - sys.r * cam.z - 4);
   }
   for (const target of [...sector.worlds, ...sector.sites]) {
     if (!target.scanned && !pinged.has(target)) continue;
@@ -245,9 +269,9 @@ function drawLabels(g, game, cam) {
     }
     g.font = '600 13px "Segoe UI", system-ui, sans-serif';
     g.fillStyle = target.surveyed ? '#78ffbe' : '#e6eeff';
-    g.fillText((target.surveyed ? '✓ ' : '') + target.name, p.x, y);
+    outlined(g, (target.surveyed ? '✓ ' : '') + target.name, p.x, y);
     g.font = '11px "Segoe UI", system-ui, sans-serif'; g.fillStyle = 'rgba(200,215,255,0.65)';
-    g.fillText(info.label + (target.surveyed ? ' · surveyed' : ` · ${surveyValue(target)} data`), p.x, y + 14);
+    outlined(g, info.label + (target.surveyed ? ' · surveyed' : ` · ${surveyValue(target)} data${info.fuel ? ` · +${info.fuel} fuel` : ''}`), p.x, y + 14);
   }
   g.textAlign = 'left';
 }

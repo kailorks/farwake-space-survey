@@ -13,7 +13,7 @@ export function drawTitle(g, game, t) {
   const star = { ...sys, x: 0, y: 0 };
   drawStar(g, star, 1060, 140, 0.9, t);
   const world = sys.worlds.find((w) => w.kind === 'garden') ?? sys.worlds[0];
-  const big = { ...world, id: world.id + ":title", r: 150, x: 0, y: 0, system: { x: 900, y: -700 } };
+  const big = { ...world, id: world.id + ":title", moons: [], r: 150, x: 0, y: 0, system: { x: 900, y: -700 } };
   drawWorld(g, big, 900, 560, 1);
   const ship = { angle: -0.35 + Math.sin(t * 0.7) * 0.05, thrusting: true, boosting: false, braking: false };
   drawShip(g, ship, 640 + Math.sin(t * 0.5) * 20, 430 + Math.cos(t * 0.6) * 10, t, 3);
@@ -89,7 +89,7 @@ export function drawReport(g, game, t) {
   // A strip of every surveyed world, painted as it was found.
   let x = 86;
   for (const w of surveyed.slice(0, 9)) {
-    drawWorld(g, { ...w, id: w.id + ":strip", r: 18 }, x, y + 22, 1);
+    drawWorld(g, { ...w, id: w.id + ":strip", r: 18, moons: [] }, x, y + 22, 1);
     x += 46;
   }
   g.font = `800 20px ${FONT}`; g.fillStyle = `rgba(255,207,110,${0.6 + Math.sin(t * 3) * 0.4})`;

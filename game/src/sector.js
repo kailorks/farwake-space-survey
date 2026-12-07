@@ -1,5 +1,5 @@
 // The Lantern Reach: one seeded sector of star systems, orbiting worlds and deep-space sites around Kettle Dock.
-import { makeRng } from './rng.js';
+import { makeRng, hashSeed } from './rng.js';
 import { starName, worldName, ROMAN } from './names.js';
 
 export const SECTOR_RADIUS = 7200;
@@ -50,6 +50,21 @@ function spacedPoint(rng, taken, minGap, minR, maxR) {
   return p;
 }
 
+/** Some stars hold an asteroid belt between two orbits: rich-looking, and it grinds the hull of a ship that rushes it. */
+function makeBelt(seed, index, sys) {
+  const rng = makeRng(hashSeed(seed, 'belt', index));
+  if (!rng.chance(0.55)) return null;
+  const k = rng.int(0, sys.worlds.length - 2);
+  const inner = sys.worlds[k].orbit, outer = sys.worlds[k + 1]?.orbit ?? inner + 220;
+  const belt = { r: (inner + outer) / 2, w: Math.min(90, (outer - inner) * 0.45), rocks: [] };
+  for (let i = 0; i < 170; i++) {
+    belt.rocks.push({ a: rng.next() * Math.PI * 2, off: (rng.next() - 0.5) * belt.w, size: rng.range(2, 6.5), shade: rng.int(0, 2), spin: rng.next() * 6 });
+  }
+  return belt;
+}
+
+export const BELT_SAFE_SPEED = 110;
+
 export function generateSector(seed) {
   const rng = makeRng(seed);
   const used = new Set();
@@ -77,6 +92,7 @@ export function generateSector(seed) {
       worlds.push(w);
       orbit += rng.range(170, 260);
     }
+    sys.belt = makeBelt(seed, i, sys);
     systems.push(sys);
   }
 
