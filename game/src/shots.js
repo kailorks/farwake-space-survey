@@ -114,6 +114,26 @@ export function stageShot(game, name) {
     game.cam = { x: game.ship.x * 0.5 + giant.x * 0.5, y: game.ship.y * 0.5 + giant.y * 0.5, z: 1.35 };
     game.ship.fuel = 22; game.ship.hull = 74;
     addLog(game, 'Fuel low', `Fuel at 22. ${giant.name} can be skimmed for fuel.`, '#ffb347');
+  } else if (name === 'farwake') {
+    flyCharter(game, 13);
+    surveyAndScore(game, sector.sites.find((s) => s.kind === 'beacon'));
+    game.jumped = true;
+    updateGoals(game);
+    game.banner = null; game.flare = null;
+    game.t += DAY_SECONDS * 9;
+    const fw = sector.farwake;
+    const a = Math.atan2(fw.y, fw.x) + Math.PI + 0.5;
+    Object.assign(game.ship, { x: fw.x + Math.cos(a) * 205, y: fw.y + Math.sin(a) * 205, angle: a + Math.PI - 0.25, fuel: 31, hull: 63 });
+    game.ship.vx = Math.cos(game.ship.angle) * 60; game.ship.vy = Math.sin(game.ship.angle) * 60;
+    game.ship.trail = Array.from({ length: 60 }, (_, i) => ({ x: game.ship.x - game.ship.vx * (60 - i) * 0.05, y: game.ship.y - game.ship.vy * (60 - i) * 0.05 + Math.sin(i * 0.1) * 20 }));
+    exhaust(game, 8);
+    game.navTarget = fw;
+    fw.scanned = true; fw.known = true;
+    game.survey.target = fw;
+    game.survey.progress = 0.55;
+    scanPulse(game, 420);
+    addLog(game, 'Signal rising', 'The light at the edge fills the canopy. Every instrument hums.', '#ffe9a8');
+    game.cam = { x: game.ship.x * 0.45 + fw.x * 0.55, y: game.ship.y * 0.45 + fw.y * 0.55 + 20, z: 0.85 };
   } else if (name === 'chart') {
     flyCharter(game, 11);
     const beacon = sector.sites.find((s) => s.kind === 'beacon');

@@ -202,10 +202,17 @@ export function drawSite(g, s, sx, sy, z, t) {
     for (let i = 0; i < 6; i++) {
       g.rotate(t * 0.05 + i);
       const aur = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 4);
-      aur.addColorStop(0, 'rgba(255,233,168,0.5)'); aur.addColorStop(0.5, i % 2 ? 'rgba(120,255,214,0.12)' : 'rgba(255,140,200,0.12)'); aur.addColorStop(1, 'rgba(0,0,0,0)');
+      aur.addColorStop(0, 'rgba(255,233,168,0.16)'); aur.addColorStop(0.4, i % 2 ? 'rgba(120,255,214,0.09)' : 'rgba(255,140,200,0.09)'); aur.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = aur; g.beginPath(); g.ellipse(0, 0, r * 4, r * 1.4, 0, 0, Math.PI * 2); g.fill();
     }
-    g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(0, 0, r * 0.35, 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 3; i++) {
+      g.strokeStyle = `rgba(255,226,150,${0.55 - i * 0.15})`; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(0, 0, r * (0.7 + i * 0.35), r * (0.7 + i * 0.35) * 0.45, t * (0.2 + i * 0.1), 0, Math.PI * 2); g.stroke();
+    }
+    const core = g.createRadialGradient(0, 0, 0, 0, 0, r * 0.45);
+    core.addColorStop(0, '#ffffff'); core.addColorStop(0.5, '#fff1c4'); core.addColorStop(1, 'rgba(255,220,140,0)');
+    g.fillStyle = core; g.beginPath(); g.arc(0, 0, r * 0.45, 0, Math.PI * 2); g.fill();
   }
   g.restore();
   return info;
