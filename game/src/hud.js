@@ -4,6 +4,8 @@ import { SHIP, speedOf } from './ship.js';
 import { missionDay, MISSION_DAYS, routeEstimate } from './clock.js';
 import { SECTOR_RADIUS, kindInfo } from './sector.js';
 import { SURVEY_MAX_SPEED, surveyValue } from './survey.js';
+import { goalRows, GOAL_BONUS } from './goals.js';
+import { rankFor } from './screens.js';
 
 const FONT = '"Segoe UI", system-ui, sans-serif';
 
@@ -28,6 +30,7 @@ export function drawHud(g, game, cam) {
   drawTopBar(g, game);
   drawLogPanel(g, game, 1002, 66, 266, 430);
   drawMinimap(g, game, 14, 506, 200, 200);
+  drawGoals(g, game, 1002, 506, 266, 200);
   drawNavReadout(g, game, cam);
   drawPrompt(g, game);
   drawBanner(g, game);
@@ -90,6 +93,28 @@ export function drawLogPanel(g, game, x, y, w, h) {
     cy += 8;
   }
   g.restore();
+}
+
+export function drawGoals(g, game, x, y, w, h) {
+  panel(g, x, y, w, h, 0.78);
+  g.font = `800 13px ${FONT}`; g.fillStyle = '#ffcf6e';
+  g.fillText('CHARTER GOALS', x + 14, y + 22);
+  g.font = `11px ${FONT}`; g.fillStyle = 'rgba(200,215,255,0.55)';
+  g.fillText(`+${GOAL_BONUS} data each`, x + w - 92, y + 22);
+  let cy = y + 46;
+  for (const row of goalRows(game)) {
+    g.strokeStyle = row.done ? '#78ffbe' : 'rgba(200,215,255,0.5)'; g.lineWidth = 1.5;
+    g.strokeRect(x + 14, cy - 11, 13, 13);
+    if (row.done) {
+      g.strokeStyle = '#78ffbe'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(x + 16, cy - 5); g.lineTo(x + 20, cy); g.lineTo(x + 27, cy - 12); g.stroke();
+    }
+    g.font = `${row.done ? 600 : 400} 13px ${FONT}`; g.fillStyle = row.done ? '#c8ffe4' : 'rgba(225,232,250,0.85)';
+    g.fillText(row.label, x + 36, cy);
+    cy += 24;
+  }
+  g.font = `700 12px ${FONT}`; g.fillStyle = '#9fe8ff';
+  g.fillText(`Rank: ${rankFor(game.data)}`, x + 14, y + h - 14);
 }
 
 export function drawMinimap(g, game, x, y, w, h) {

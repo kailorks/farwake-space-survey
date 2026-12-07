@@ -65,6 +65,8 @@ export async function openPage(chrome, url) {
   const send = (method, params = {}) => new Promise((resolve) => { const n = ++id; waiting.set(n, resolve); ws.send(JSON.stringify({ id: n, method, params })); });
   await send('Runtime.enable');
   await send('Page.enable');
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await send('Page.bringToFront');
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   const evaluate = async (expr) => (await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result?.result?.value;
   const key = async (type, code, keyName = code) => send('Input.dispatchKeyEvent', { type, code, key: keyName, windowsVirtualKeyCode: VK[code] ?? 0 });
@@ -73,4 +75,4 @@ export async function openPage(chrome, url) {
   return { send, evaluate, key, mouse, goto, errors, close: () => ws.close() };
 }
 
-const VK = { Enter: 13, Space: 32, KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyM: 77, KeyQ: 81, ShiftLeft: 16, Escape: 27, Tab: 9 };
+const VK = { Enter: 13, Space: 32, KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyM: 77, KeyQ: 81, KeyP: 80, ShiftLeft: 16, Escape: 27, Tab: 9 };

@@ -4,6 +4,14 @@ import { placeWorlds } from './sector.js';
 import { completeSurvey, surveyCandidate, stepScan } from './survey.js';
 import { addLog } from './log.js';
 import { DAY_SECONDS } from './clock.js';
+import { updateGoals } from './goals.js';
+
+/** A survey as the game scores it: the finding, then any charter goal it meets. */
+function surveyAndScore(game, target) {
+  const result = completeSurvey(game, target);
+  updateGoals(game);
+  return result;
+}
 import { burst } from './space-view.js';
 
 /** Flies a believable charter: the nearest worlds and sites surveyed in route order, each on its own day. */
@@ -20,7 +28,7 @@ function flyCharter(game, stops, skip = []) {
     game.path.push({ x: next.x + 60, y: next.y + 40 });
     game.explored.push({ x: next.x, y: next.y });
     if (next.system && !next.system.known) next.system.known = true;
-    completeSurvey(game, next);
+    surveyAndScore(game, next);
     ship.fuel = Math.max(18, ship.fuel - 14);
     ship.hull = Math.max(55, ship.hull - 4);
     at = next;
@@ -81,7 +89,7 @@ export function stageShot(game, name) {
     game.scanReport.life = 3;
     scanPulse(game, 600);
     game.t += DAY_SECONDS;
-    completeSurvey(game, garden);
+    surveyAndScore(game, garden);
     game.banner.life = 3;
     game.flare.life = 1.35;
     for (let i = 0; i < 22; i++) {
@@ -91,7 +99,7 @@ export function stageShot(game, name) {
     game.navTarget = sector.farwake;
     exhaust(game, 10);
     const zoom = Number(new URLSearchParams(location.search).get('zoom') ?? 0.92);
-    game.cam = { x: game.ship.x * 0.55 + sys.x * 0.45, y: game.ship.y * 0.55 + sys.y * 0.45 + 30, z: zoom };
+    game.cam = { x: game.ship.x * 0.55 + sys.x * 0.45 - 110, y: game.ship.y * 0.55 + sys.y * 0.45 + 30, z: zoom };
     game.ship.fuel = 58; game.ship.hull = 81;
   } else if (name === 'orbit') {
     flyCharter(game, 4);
@@ -109,7 +117,7 @@ export function stageShot(game, name) {
   } else if (name === 'chart') {
     flyCharter(game, 11);
     const beacon = sector.sites.find((s) => s.kind === 'beacon');
-    completeSurvey(game, beacon);
+    surveyAndScore(game, beacon);
     game.banner = null;
     game.navTarget = sector.farwake;
     game.ship.x = beacon.x + 80; game.ship.y = beacon.y; game.ship.angle = Math.atan2(sector.farwake.y - beacon.y, sector.farwake.x - beacon.x);
@@ -120,12 +128,12 @@ export function stageShot(game, name) {
     for (const w of sector.worlds.filter((x) => x.kind === 'garden' && !x.surveyed).slice(0, 2)) {
       game.t += DAY_SECONDS * 3;
       w.system.known = true;
-      completeSurvey(game, w);
+      surveyAndScore(game, w);
     }
     const beacon = sector.sites.find((s) => s.kind === 'beacon');
-    completeSurvey(game, beacon);
+    surveyAndScore(game, beacon);
     game.t += DAY_SECONDS * 6;
-    completeSurvey(game, sector.farwake);
+    surveyAndScore(game, sector.farwake);
     game.endReason = 'farwake';
     addLog(game, 'Charter closed', `Final survey: ${game.data} data.`, '#ffe9b0');
     game.mode = 'end';

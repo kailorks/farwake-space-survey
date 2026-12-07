@@ -11,6 +11,7 @@ import { drawStarmap, chartClick } from './starmap.js';
 import { drawTitle, drawReport } from './screens.js';
 import { wakeAudio, setEngine, sfx } from './audio.js';
 import { stageShot } from './shots.js';
+import { updateGoals } from './goals.js';
 
 const canvas = document.getElementById('screen');
 const g = canvas.getContext('2d');
@@ -79,7 +80,8 @@ function updatePlay(dt) {
     burst(game, target.x, target.y, '255,220,140', 60, 260);
   }
   game.gateCooldown = Math.max(0, game.gateCooldown - dt);
-  if (checkGates(game)) sfx.jump();
+  if (checkGates(game)) { sfx.jump(); game.jumped = true; }
+  if (updateGoals(game).length) sfx.discovery();
 
   const dock = game.sector.dock;
   game.docked = Math.hypot(dock.x - ship.x, dock.y - ship.y) < 170 && speedOf(ship) < 140;
@@ -109,6 +111,19 @@ function updatePlay(dt) {
   else if (game.t >= MISSION_DAYS * DAY_SECONDS) endGame('complete');
   else if (game.farwakeFound && (game.endTimer += dt) > 5) endGame('farwake');
   if (tapped(input, 'KeyM', 'Tab')) game.mode = 'map';
+  else if (tapped(input, 'KeyP', 'Escape')) { game.mode = 'paused'; setEngine(0, false); }
+}
+
+function drawPaused() {
+  drawSpace(g, game, game.cam);
+  drawHud(g, game, game.cam);
+  g.fillStyle = 'rgba(3,6,16,0.6)'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center';
+  g.font = '900 56px "Segoe UI", system-ui, sans-serif'; g.fillStyle = '#ffe9b0';
+  g.fillText('PAUSED', W / 2, H / 2 - 10);
+  g.font = '16px "Segoe UI", system-ui, sans-serif'; g.fillStyle = 'rgba(220,230,255,0.85)';
+  g.fillText('P or Esc to fly on  ·  M for the sector chart', W / 2, H / 2 + 26);
+  g.textAlign = 'left';
 }
 
 function endGame(reason) {
@@ -138,6 +153,10 @@ function frame(now) {
     followCamera(dt);
     drawSpace(g, game, game.cam);
     drawHud(g, game, game.cam);
+  } else if (game.mode === 'paused') {
+    drawPaused();
+    if (tapped(input, 'KeyP', 'Escape')) game.mode = 'play';
+    else if (tapped(input, 'KeyM')) game.mode = 'map';
   } else if (game.mode === 'map') {
     setEngine(0, false);
     if (input.mouse.clicked) chartClick(game, input.mouse.x, input.mouse.y);

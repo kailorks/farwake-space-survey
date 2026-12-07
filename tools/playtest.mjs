@@ -13,7 +13,8 @@ const chrome = await launchChrome();
 try {
   const page = await openPage(chrome, 'about:blank');
   await page.goto(`http://127.0.0.1:${port}/index.html?seed=7`);
-  await wait(600);
+  for (let i = 0; i < 50 && !(await page.evaluate('Boolean(window.__farwake)')); i++) await wait(100);
+  await wait(200);
   const state = () => page.evaluate('JSON.stringify(window.__farwake)').then((s) => JSON.parse(s ?? '{}'));
   check((await state()).mode === 'title', 'opens on the title card');
   await page.key('keyDown', 'Enter', 'Enter'); await wait(60); await page.key('keyUp', 'Enter', 'Enter');
@@ -42,6 +43,14 @@ try {
   await wait(300);
   s = await state();
   check(s.mode === 'play', 'Esc returns to the helm');
+  await page.key('keyDown', 'KeyP', 'p'); await wait(60); await page.key('keyUp', 'KeyP', 'p');
+  await wait(300);
+  const paused = await state();
+  await wait(500);
+  check(paused.mode === 'paused' && (await state()).t === paused.t, 'P pauses the clock');
+  await page.key('keyDown', 'KeyP', 'p'); await wait(60); await page.key('keyUp', 'KeyP', 'p');
+  await wait(300);
+  check((await state()).mode === 'play', 'P resumes');
   check(s.t > 3, `mission clock runs (${s.t.toFixed(1)} s)`);
   check(page.errors.length === 0, `no page errors${page.errors.length ? ': ' + page.errors.join(' | ') : ''}`);
   page.close();
