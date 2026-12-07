@@ -154,7 +154,8 @@ function drawPrompt(g, game) {
   else if (target && speedOf(ship) > SURVEY_MAX_SPEED) lines.push([`Too fast to survey ${target.name} — brake with S`, '#ffcf6e']);
   else if (target) lines.push([`Hold E to survey ${target.name}  (${kindInfo(target).label})`, '#78ffbe']);
   if (ship.heat > 0.1) lines.push(['HULL HEATING — pull away from the star', '#ff6a4a']);
-  if (game.scan.cooldown > 0 && !game.scan.active) lines.push([`Scanner recharging ${game.scan.cooldown.toFixed(1)}s`, 'rgba(200,215,255,0.5)']);
+  if (game.scanReport && game.scanReport.life > 0) lines.push([game.scanReport.text, '#7cf0ff']);
+  else if (game.scan.cooldown > 0 && !game.scan.active) lines.push([`Scanner recharging ${game.scan.cooldown.toFixed(1)}s`, 'rgba(200,215,255,0.5)']);
   g.textAlign = 'center';
   let y = H - 28 - (lines.length - 1) * 24;
   for (const [text, color] of lines) {

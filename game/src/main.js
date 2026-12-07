@@ -23,8 +23,10 @@ export function newGame(seed) {
     sector, ship: makeShip(0, 150), t: 0, data: 0, discoveries: 0, log: [],
     scan: makeScan(), survey: makeSurvey(), navTarget: null, banner: null, particles: [],
     explored: [{ x: 0, y: 0 }], path: [{ x: 0, y: 150 }], mode: 'title', endReason: null,
-    docked: false, gateCooldown: 0, farwakeFound: false, endTimer: 0, cam: { x: 0, y: 150, z: 0.7 },
+    docked: false, gateCooldown: 0, scanReport: null, farwakeFound: false, endTimer: 0, cam: { x: 0, y: 150, z: 0.7 },
   };
+  const nearest = sector.systems.filter((s) => s.known).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
+  game.navTarget = nearest;
   addLog(game, 'Charter begins', 'The Wren leaves Kettle Dock. Three nearby stars are on the chart; the rest of the Reach is dark.', '#9fe8ff');
   return game;
 }
@@ -99,6 +101,8 @@ function updatePlay(dt) {
   stepParticles(game.particles, dt);
   fadeLog(game, dt);
   if (game.banner) game.banner.life -= dt;
+  if (game.scanReport) game.scanReport.life -= dt;
+  if (game.flare) game.flare.life -= dt;
 
   if (ship.hull <= 0) endGame('lost');
   else if (game.t >= MISSION_DAYS * DAY_SECONDS) endGame('complete');

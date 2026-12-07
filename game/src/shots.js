@@ -1,7 +1,7 @@
 // Screenshot scenes (?shot=cover|chart|orbit|report|title&seed=N): a real charter is flown forward by the game's own
 // survey rules, then the frame is held so the maker's screenshots show the game exactly as it plays.
 import { placeWorlds } from './sector.js';
-import { completeSurvey, surveyCandidate } from './survey.js';
+import { completeSurvey, surveyCandidate, stepScan } from './survey.js';
 import { addLog } from './log.js';
 import { DAY_SECONDS } from './clock.js';
 import { burst } from './space-view.js';
@@ -75,11 +75,15 @@ export function stageShot(game, name) {
     garden.surveyed = false;
     placeWorlds(sector, game.t);
     parkNear(game, garden, 120, 1.2);
+    scanPulse(game, 10);
+    stepScan(game, 2);
+    game.scanReport.life = 3;
     scanPulse(game, 600);
     game.t += DAY_SECONDS;
     completeSurvey(game, garden);
     game.banner.life = 3;
-    for (let i = 0; i < 70; i++) {
+    game.flare.life = 1.35;
+    for (let i = 0; i < 22; i++) {
       const a = i * 2.39996, d = garden.r + 14 + Math.abs(Math.sin(i * 12.9898)) * 120;
       game.particles.push({ x: garden.x + Math.cos(a) * d, y: garden.y + Math.sin(a) * d, vx: 0, vy: 0, life: 0.2 + Math.abs(Math.sin(i * 78.233)) * 1.1, max: 1.4, color: i % 3 ? '255,220,140' : '140,255,200', size: 2.6 });
     }

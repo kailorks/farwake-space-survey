@@ -12,15 +12,26 @@ export const SHIP = {
 
 const STAR_GM = 1.15e7;
 const WORLD_GM = 2.4e5;
+const HILL_REACH = 170;
 
 export function makeShip(x, y) {
   return { x, y, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: SHIP.maxFuel, hull: SHIP.maxHull, thrusting: false, boosting: false, braking: false, heat: 0, trail: [] };
 }
 
-/** Gravity felt at a point from every star (strong) and every nearby world (weak). */
+/** The world whose sphere of influence holds this point, if any: inside it the star's pull is shielded. */
+export function hillWorld(sector, x, y) {
+  for (const w of sector.worlds) {
+    if (Math.hypot(w.x - x, w.y - y) < w.r + HILL_REACH) return w;
+  }
+  return null;
+}
+
+/** Gravity felt at a point from every star (strong, unless a world shields it) and every nearby world (weak). */
 export function gravityAt(sector, x, y) {
   let ax = 0, ay = 0;
+  const held = hillWorld(sector, x, y);
   for (const s of sector.systems) {
+    if (held && held.system === s) continue;
     const dx = s.x - x, dy = s.y - y;
     const d2 = dx * dx + dy * dy;
     if (d2 > 1600 * 1600) continue;
@@ -64,7 +75,8 @@ export function stepShip(ship, sector, controls, dt) {
   }
   const g = gravityAt(sector, ship.x, ship.y);
   ship.vx += g.ax * dt; ship.vy += g.ay * dt;
-  const keep = Math.max(0, 1 - SHIP.drag * dt);
+  // Inside a world's sphere of influence its thin upper air bleeds off speed, so a careful pilot can park and survey.
+  const keep = Math.max(0, 1 - (hillWorld(sector, ship.x, ship.y) ? 0.9 : SHIP.drag) * dt);
   ship.vx *= keep; ship.vy *= keep;
   ship.x += ship.vx * dt; ship.y += ship.vy * dt;
 
@@ -98,6 +110,20 @@ function bounce(ship, body, d) {
   const along = ship.vx * nx + ship.vy * ny;
   if (along < 0) { ship.vx -= 1.6 * along * nx; ship.vy -= 1.6 * along * ny; }
   ship.x = body.x + nx * (body.r + 8); ship.y = body.y + ny * (body.r + 8);
+}
+
+/** Where the Wren will coast over the next seconds if nothing fires: the dotted course line on the flight view. */
+export function predictPath(ship, sector, seconds = 4, step = 0.1) {
+  const p = { x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy };
+  const points = [];
+  for (let t = 0; t < seconds; t += step) {
+    const g = gravityAt(sector, p.x, p.y);
+    p.vx += g.ax * step; p.vy += g.ay * step;
+    p.x += p.vx * step; p.y += p.vy * step;
+    points.push({ x: p.x, y: p.y });
+    if (sector.systems.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < s.r)) { points.hit = true; break; }
+  }
+  return points;
 }
 
 export function speedOf(ship) {

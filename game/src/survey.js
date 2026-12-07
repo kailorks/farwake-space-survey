@@ -1,5 +1,5 @@
 // Scans and surveys: the pulse that answers, the orbit survey that turns a world into a discovery, and what it reveals.
-import { surveyTargets, kindInfo } from './sector.js';
+import { surveyTargets, kindInfo, SECTOR_RADIUS } from './sector.js';
 import { SHIP, speedOf } from './ship.js';
 import { addLog } from './log.js';
 
@@ -9,6 +9,12 @@ export const SCAN_COOLDOWN = 2.6;
 export const SURVEY_TIME = 2.2;
 export const SURVEY_REACH = 150;
 export const SURVEY_MAX_SPEED = 150;
+
+/** What a survey of this body pays in data: frontier worlds far from Kettle Dock are worth up to 80% more. */
+export function surveyValue(target) {
+  const frontier = Math.min(1, Math.hypot(target.x, target.y) / SECTOR_RADIUS);
+  return Math.round((kindInfo(target).data * (1 + 0.8 * frontier)) / 5) * 5;
+}
 
 export function makeScan() {
   return { active: false, r: 0, t: 0, cooldown: 0, x: 0, y: 0, pings: [] };
@@ -50,7 +56,14 @@ export function stepScan(game, dt) {
       addLog(game, 'Star charted', `${sys.name}, a ${sys.cls}, ${sys.worlds.length} worlds.`, sys.glow);
     }
   }
-  if (scan.t >= SCAN_TIME) { scan.active = false; scan.cooldown = SCAN_COOLDOWN; }
+  scan.found = (scan.found ?? 0) + found;
+  if (scan.t >= SCAN_TIME) {
+    scan.active = false; scan.cooldown = SCAN_COOLDOWN;
+    const inRange = surveyTargets(game.sector).filter((t) => !t.surveyed && Math.hypot(t.x - scan.x, t.y - scan.y) < SCAN_RANGE);
+    const best = inRange.sort((a, b) => surveyValue(b) - surveyValue(a))[0];
+    game.scanReport = { life: 4, text: inRange.length ? `Scan: ${scan.found} new contact${scan.found === 1 ? '' : 's'}, ${inRange.length} unsurveyed in range. Richest: ${best.name} (${surveyValue(best)} data)` : 'Scan: nothing unsurveyed in range. Push further out.' };
+    scan.found = 0;
+  }
   return found;
 }
 
@@ -98,13 +111,14 @@ export function completeSurvey(game, target) {
   target.surveyed = true;
   target.scanned = true;
   const bonus = target.system && target.system.worlds.every((w) => w.surveyed || w === target) ? 80 : 0;
-  game.data += info.data + bonus;
+  const value = surveyValue(target);
+  game.data += value + bonus;
   ship.fuel = Math.min(SHIP.maxFuel, ship.fuel + info.fuel);
   ship.hull = Math.max(1, Math.min(SHIP.maxHull, ship.hull + info.hull));
   game.discoveries++;
 
   const parts = [];
-  if (info.data) parts.push(`+${info.data + bonus} data`);
+  if (info.data) parts.push(`+${value + bonus} data`);
   if (info.fuel) parts.push(`+${info.fuel} fuel`);
   if (info.hull) parts.push(`${info.hull > 0 ? '+' : ''}${info.hull} hull`);
   let text = info.note;
@@ -121,6 +135,7 @@ export function completeSurvey(game, target) {
   const color = info.colors ? info.colors[0] : info.color;
   addLog(game, `${target.name}`, `${text} (${parts.join(', ')})`, color, target.kind);
   game.banner = { title: target.kind === 'farwake' ? 'THE FARWAKE' : `Discovery: ${target.name}`, text: info.label + ' — ' + parts.join('  '), color, life: 4 };
+  game.flare = { target, life: 1.8, color };
   if (target.kind === 'farwake') game.farwakeFound = true;
   return { target, info, parts };
 }

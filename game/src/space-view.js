@@ -2,7 +2,8 @@
 import { makeRng } from './rng.js';
 import { kindInfo, SECTOR_RADIUS } from './sector.js';
 import { drawStar, drawWorld, drawSite, drawDock, drawShip } from './bodies.js';
-import { SURVEY_REACH } from './survey.js';
+import { SURVEY_REACH, surveyValue } from './survey.js';
+import { predictPath, speedOf } from './ship.js';
 
 export const W = 1280, H = 720;
 const TILE = 1024;
@@ -99,9 +100,11 @@ export function drawSpace(g, game, cam) {
   }
 
   drawTrail(g, ship, cam);
+  drawCoast(g, game, cam);
   drawScan(g, game, cam);
   drawNavLine(g, game, cam);
   drawSurveyRing(g, game, cam);
+  drawFlare(g, game, cam);
   drawLabels(g, game, cam);
   drawParticles(g, game.particles, cam);
   const sp = toScreen(cam, ship.x, ship.y);
@@ -122,6 +125,24 @@ function drawTrail(g, ship, cam) {
   }
 }
 
+/** The coast line: where gravity will carry the Wren if she stops burning, red if it ends in a star. */
+function drawCoast(g, game, cam) {
+  const { ship, sector } = game;
+  if (speedOf(ship) < 25) return;
+  const path = predictPath(ship, sector, 4.5);
+  g.fillStyle = path.hit ? 'rgba(255,110,80,0.85)' : 'rgba(160,230,255,0.75)';
+  path.forEach((p, i) => {
+    if (i % 2) return;
+    const s = toScreen(cam, p.x, p.y);
+    g.globalAlpha = 1 - i / path.length;
+    g.beginPath(); g.arc(s.x, s.y, 2.2, 0, Math.PI * 2); g.fill();
+  });
+  g.globalAlpha = 1;
+  const s = toScreen(cam, ship.x, ship.y);
+  g.strokeStyle = 'rgba(124,240,255,0.9)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x + ship.vx * 0.18 * cam.z, s.y + ship.vy * 0.18 * cam.z); g.stroke();
+}
+
 function drawScan(g, game, cam) {
   const scan = game.scan;
   if (!scan.active) return;
@@ -137,6 +158,34 @@ function drawScan(g, game, cam) {
   g.beginPath(); g.arc(p.x, p.y, r, 0, Math.PI * 2); g.stroke();
   g.strokeStyle = `rgba(79,209,255,${0.35 * fade})`; g.lineWidth = 1;
   g.beginPath(); g.arc(p.x, p.y, r * 0.82, 0, Math.PI * 2); g.stroke();
+  g.restore();
+}
+
+/** A discovery lands: rings of light roll off the surveyed world and rays fan out from it. */
+function drawFlare(g, game, cam) {
+  const flare = game.flare;
+  if (!flare || flare.life <= 0) return;
+  const p = toScreen(cam, flare.target.x, flare.target.y);
+  const k = 1 - flare.life / 1.8;
+  const r = flare.target.r * cam.z;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 3; i++) {
+    const kk = Math.max(0, k - i * 0.12);
+    g.strokeStyle = `rgba(255,226,150,${(1 - kk) * 0.8})`; g.lineWidth = 3 - i;
+    g.beginPath(); g.arc(p.x, p.y, r + 10 + kk * 220 * cam.z, 0, Math.PI * 2); g.stroke();
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + 0.2;
+    const inner = r + 8, outer = r + 30 + (i % 2 ? 40 : 90) * (1 - k * 0.5) * cam.z;
+    const ray = g.createLinearGradient(p.x + Math.cos(a) * inner, p.y + Math.sin(a) * inner, p.x + Math.cos(a) * outer, p.y + Math.sin(a) * outer);
+    ray.addColorStop(0, `rgba(255,240,190,${0.7 * (1 - k)})`); ray.addColorStop(1, 'rgba(255,240,190,0)');
+    g.strokeStyle = ray; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(p.x + Math.cos(a) * inner, p.y + Math.sin(a) * inner); g.lineTo(p.x + Math.cos(a) * outer, p.y + Math.sin(a) * outer); g.stroke();
+  }
+  const glow = g.createRadialGradient(p.x, p.y, r * 0.8, p.x, p.y, r * 2.6);
+  glow.addColorStop(0, `rgba(255,230,160,${0.45 * (1 - k)})`); glow.addColorStop(1, 'rgba(255,230,160,0)');
+  g.fillStyle = glow; g.beginPath(); g.arc(p.x, p.y, r * 2.6, 0, Math.PI * 2); g.fill();
   g.restore();
 }
 
@@ -198,7 +247,7 @@ function drawLabels(g, game, cam) {
     g.fillStyle = target.surveyed ? '#78ffbe' : '#e6eeff';
     g.fillText((target.surveyed ? '✓ ' : '') + target.name, p.x, y);
     g.font = '11px "Segoe UI", system-ui, sans-serif'; g.fillStyle = 'rgba(200,215,255,0.65)';
-    g.fillText(info.label + (target.surveyed ? ' · surveyed' : ` · ${info.data} data`), p.x, y + 14);
+    g.fillText(info.label + (target.surveyed ? ' · surveyed' : ` · ${surveyValue(target)} data`), p.x, y + 14);
   }
   g.textAlign = 'left';
 }

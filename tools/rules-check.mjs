@@ -36,6 +36,13 @@ for (const seed of [1, 7, 42, 99, 1234]) {
   }
   check(done && w.surveyed && game.data > 0 && game.log.length > 0, `seed ${seed}: survey of ${w.name} (${w.kind}) logs "${game.log[0]?.text}"`);
 
+  // Parked beside the innermost world with engines off, the world's sphere of influence holds the Wren for a survey.
+  const inner = [...sector.worlds].sort((a, b) => a.orbit - b.orbit)[0];
+  Object.assign(game.ship, { x: inner.x + inner.r + 70, y: inner.y, vx: 20, vy: -10 });
+  for (let i = 0; i < 150; i++) { placeWorlds(sector, game.t += 1 / 60); stepShip(game.ship, sector, { turn: 0, thrust: false, boost: false, brake: false }, 1 / 60); }
+  const gap = Math.hypot(game.ship.x - inner.x, game.ship.y - inner.y) - inner.r;
+  check(gap < 150 && speedOf(game.ship) < 150, `seed ${seed}: parked by inner world ${inner.name}: gap ${Math.round(gap)}, speed ${Math.round(speedOf(game.ship))}`);
+
   // A beacon marks a new site; a surveyed gate jumps to its twin.
   const beacon = sector.sites.find((s) => s.kind === 'beacon');
   const knownBefore = sector.sites.filter((s) => s.known).length;
