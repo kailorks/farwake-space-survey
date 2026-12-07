@@ -13,7 +13,7 @@ export function worldName(rng, used) {
     const name = rng.pick(WORLD_WORDS);
     if (!used.has(name)) { used.add(name); return name; }
   }
-  const fallback = rng.pick(WORLD_WORDS) + ' ' + ['II', 'III', 'IV', 'Minor'][rng.int(0, 3)];
+  const fallback = rng.pick(WORLD_WORDS) + ' ' + ['Deep', 'Spire', 'Hollow', 'Minor'][rng.int(0, 3)];
   used.add(fallback);
   return fallback;
 }

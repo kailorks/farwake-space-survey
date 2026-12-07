@@ -138,9 +138,16 @@ export function drawWorld(g, w, sx, sy, z) {
   }
   const sprite = worldSprite(w);
   g.drawImage(sprite, sx - sprite.width / (2 * SPRITE_SCALE) * z, sy - sprite.height / (2 * SPRITE_SCALE) * z, sprite.width / SPRITE_SCALE * z, sprite.height / SPRITE_SCALE * z);
-  const shade = g.createRadialGradient(sx + Math.cos(la) * r * 0.6, sy + Math.sin(la) * r * 0.6, r * 0.2, sx, sy, r * 1.25);
-  shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(0.55, 'rgba(2,4,12,0.25)'); shade.addColorStop(1, 'rgba(2,4,12,0.9)');
-  g.fillStyle = shade; g.beginPath(); g.arc(sx, sy, r + 0.5, 0, Math.PI * 2); g.fill();
+  // Night side: a terminator across the disc away from the star, then limb darkening and a lit rim.
+  const cx = Math.cos(la), cy = Math.sin(la);
+  const night = g.createLinearGradient(sx + cx * r * 0.35, sy + cy * r * 0.35, sx - cx * r, sy - cy * r);
+  night.addColorStop(0, 'rgba(2,4,12,0)'); night.addColorStop(0.35, 'rgba(2,4,12,0.35)'); night.addColorStop(0.6, 'rgba(2,4,12,0.82)'); night.addColorStop(1, 'rgba(2,4,12,0.95)');
+  g.fillStyle = night; g.beginPath(); g.arc(sx, sy, r + 0.5, 0, Math.PI * 2); g.fill();
+  const limb = g.createRadialGradient(sx, sy, r * 0.7, sx, sy, r);
+  limb.addColorStop(0, 'rgba(2,4,12,0)'); limb.addColorStop(1, 'rgba(2,4,12,0.35)');
+  g.fillStyle = limb; g.beginPath(); g.arc(sx, sy, r + 0.5, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = Math.max(1, r * 0.04);
+  g.beginPath(); g.arc(sx, sy, r - g.lineWidth / 2, la - 1.1, la + 1.1); g.stroke();
   if (w.ringed) drawRing(g, w, sx, sy, r, false);
   drawMoons(g, w, sx, sy, z, true);
 }

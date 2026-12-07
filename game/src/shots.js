@@ -7,10 +7,10 @@ import { DAY_SECONDS } from './clock.js';
 import { burst } from './space-view.js';
 
 /** Flies a believable charter: the nearest worlds and sites surveyed in route order, each on its own day. */
-function flyCharter(game, stops) {
+function flyCharter(game, stops, skip = []) {
   const { sector, ship } = game;
   let at = { x: 0, y: 0 };
-  const pool = [...sector.worlds.filter((w) => w.system.known), ...sector.sites.filter((s) => s.kind !== 'farwake' && s.kind !== 'gate')];
+  const pool = [...sector.worlds.filter((w) => w.system.known), ...sector.sites.filter((s) => s.kind !== 'farwake' && s.kind !== 'gate')].filter((t) => !skip.includes(t));
   for (let i = 0; i < stops; i++) {
     pool.sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y));
     const next = pool.shift();
@@ -24,7 +24,7 @@ function flyCharter(game, stops) {
     ship.fuel = Math.max(18, ship.fuel - 14);
     ship.hull = Math.max(55, ship.hull - 4);
     at = next;
-    pool.push(...sector.worlds.filter((w) => w.system.known && !w.surveyed && !pool.includes(w)));
+    pool.push(...sector.worlds.filter((w) => w.system.known && !w.surveyed && !pool.includes(w) && !skip.includes(w)));
   }
   for (const e of game.log) e.fresh = 0;
   game.banner = null;
@@ -66,10 +66,11 @@ export function stageShot(game, name) {
   home.known = true;
 
   if (name === 'cover') {
-    flyCharter(game, 7);
     const living = sector.systems.filter((s) => s.worlds.some((w) => w.kind === 'garden'));
     living.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
     const sys = living[0] ?? home;
+    const chosen = sys.worlds.find((w) => w.kind === 'garden') ?? sys.worlds[0];
+    flyCharter(game, 7, [chosen]);
     sys.known = true;
     const garden = sys.worlds.find((w) => w.kind === 'garden') ?? sys.worlds[0];
     garden.surveyed = false;
@@ -89,7 +90,8 @@ export function stageShot(game, name) {
     }
     game.navTarget = sector.farwake;
     exhaust(game, 10);
-    game.cam = { x: game.ship.x * 0.55 + sys.x * 0.45, y: game.ship.y * 0.55 + sys.y * 0.45 + 30, z: 0.92 };
+    const zoom = Number(new URLSearchParams(location.search).get('zoom') ?? 0.92);
+    game.cam = { x: game.ship.x * 0.55 + sys.x * 0.45, y: game.ship.y * 0.55 + sys.y * 0.45 + 30, z: zoom };
     game.ship.fuel = 58; game.ship.hull = 81;
   } else if (name === 'orbit') {
     flyCharter(game, 4);
